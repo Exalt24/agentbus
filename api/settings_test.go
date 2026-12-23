@@ -240,6 +240,34 @@ func TestSettingsInstructionsReadWrite(t *testing.T) {
 	}
 }
 
+// A PUT whose body holds no text, or a null one, is refused and changes
+// nothing: it is not a request to clear the instructions. "" still clears.
+func TestSettingsInstructionsPutNeedsText(t *testing.T) {
+	t.Parallel()
+	e, _ := settingsEnv(t)
+	const path = "/api/v0/settings/instructions"
+	if resp, out := send(t, e, "PUT", path, "*", `{"text":"keep me"}`); resp.StatusCode != 200 {
+		t.Fatalf("PUT: %d %s", resp.StatusCode, out)
+	}
+	for _, body := range []string{`{}`, `{"text":null}`} {
+		if resp, out := send(t, e, "PUT", path, "*", body); resp.StatusCode != 400 || !strings.Contains(out, "text") {
+			t.Errorf("PUT %s: %d %s, want 400", body, resp.StatusCode, out)
+		}
+		if _, out := send(t, e, "GET", path, "", ""); !strings.Contains(out, "keep me") {
+			t.Errorf("GET after PUT %s: %s, want the text kept", body, out)
+		}
+	}
+	if n := len(settingsEvents(t, e.store)); n != 1 {
+		t.Errorf("%d settings.changed events, want 1: a refused PUT records none", n)
+	}
+	if resp, out := send(t, e, "PUT", path, "*", `{"text":""}`); resp.StatusCode != 200 {
+		t.Fatalf(`PUT {"text":""}: %d %s`, resp.StatusCode, out)
+	}
+	if _, out := send(t, e, "GET", path, "", ""); !strings.Contains(out, `"text":""`) {
+		t.Errorf("GET after clearing: %s", out)
+	}
+}
+
 // GET /api/v0/settings is the settings' state; its ETag is the settings
 // version, and changed is when the last change was made. There is no
 // defaults version, and no route to change one.

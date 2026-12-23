@@ -405,11 +405,16 @@ func (a *API) putInstructions(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var body InstructionsBody
-	if !decodeObject(r, &body) {
+	// A pointer, so a body with no text or a null one is not read as "",
+	// which clears the instructions.
+	var in struct {
+		Text *string `json:"text"`
+	}
+	if !decodeObject(r, &in) || in.Text == nil {
 		writeError(w, http.StatusBadRequest, "the body must be one JSON object with text")
 		return
 	}
+	body := InstructionsBody{Text: *in.Text}
 	var v settings.Version
 	var rev int64
 	err := a.withLive(r, func() error {

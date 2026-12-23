@@ -194,7 +194,8 @@ var settingsRoutes = []route{
 		tag:     "Settings",
 		summary: "Change the instructions",
 		doc: "Replace the instructions. The next turn gets them. Keep them the same across a session's turns where you can: " +
-			"own replay and the vendor's prompt cache rely on it.\n\n" + versionDoc +
+			"own replay and the vendor's prompt cache rely on it.\n\n" +
+			"A body whose text is missing or null is refused with 400 and changes nothing; an empty text clears the instructions.\n\n" + versionDoc +
 			"The change and its settings.changed event (keys: text, never the text itself) are saved together. " +
 			"A PUT that changes nothing makes no event and answers the current Settings-Version.",
 		body: InstructionsBody{},
